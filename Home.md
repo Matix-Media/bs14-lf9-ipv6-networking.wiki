@@ -41,8 +41,12 @@ Dieses Wiki ist in logische Kapitel unterteilt, welche Grundlagen, Konventionen 
    *Einrichtung von L2/L3-Switches, Router-on-a-Stick, statischem Routing sowie OSPFv3-Konfiguration.*
 5. **[Vorgehen: DHCPv6 & ACLs](Vorgehen-DHCPv6-und-ACLs)**  
    *Bereitstellung von IPv6-Adressen via SLAAC/DHCPv6 und Absicherung des Datenverkehrs mittels IPv6-Access-Lists.*
-6. **[Funktionstests & Fehlerdiagnose](Funktionstests)**  
+6. **[Dokumentation & IPAM](Dokumentation-und-IPAM)**  
+   *Vollständige Adresstabellen für alle Standorte und WAN-Strecken sowie Dokumentationsvorlagen.*
+7. **[Funktionstests & Fehlerdiagnose](Funktionstests)**  
    *Test-Matrix zur Abnahme des Projekts und eine Sammlung nützlicher Befehle für das Troubleshooting.*
+8. **[Designentscheidungen & Fachbegriffe](Designentscheidungen-&-Glossar)**  
+   *Ausführliche Begründung der gewählten Hardware/Mechanismen sowie Definitionen von IPv6-Fachbegriffen.*
 
 ---
 
