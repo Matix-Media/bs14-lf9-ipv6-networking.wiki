@@ -1,39 +1,39 @@
-# Streamline IPv6 Netzwerk-Migration
+# Streamline IPv6 Network Migration
 
-Dokumentation zur Standortvernetzung und IPv6-Migration der Streamline GmbH für Baltic Networks (Berufsschule LF9).
+Documentation for the network connection and IPv6 migration of Streamline GmbH for Baltic Networks (School Project LF9).
 
 ---
 
 ## Navigation
-* [1. Grundlagen](Grundlagen) - Adresstypen, Autokonfiguration & OSPFv3-Theorie
-* [2. Konventionen](Konventionen) - Namensgebung, IPAM-Regeln und Passwörter
-* [3. Basiskonfiguration](Vorgehen-Basiskonfiguration) - Initiale Einrichtung der Router und Switches
-* [4. VLANs & Routing](Vorgehen-VLANs-und-Routing) - VLAN-Setup, Inter-VLAN-Routing & OSPFv3
-* [5. DHCPv6 & ACLs](Vorgehen-DHCPv6-und-ACLs) - IP-Adressvergabe und Firewalls/Zugriffslisten
-* [6. IPAM & Doku](Dokumentation-und-IPAM) - Komplette Adresstabellen für alle Standorte und WAN-Strecken
-* [7. Funktionstests](Funktionstests) - Test-Matrix und CLI-Abnahme
-* [8. Designentscheidungen & Glossar](Designentscheidungen-&-Glossar) - Warum wir was so gelöst haben + Begriffserklärungen
+* [1. Fundamentals](Fundamentals) - IPv6 address types, autoconfiguration, and OSPFv3 theory
+* [2. Conventions](Conventions) - Naming rules, IPAM guidelines, and passwords
+* [3. Basic Configuration](Setup-Basic-Configuration) - Initial setup for routers and switches
+* [4. VLANs & Routing](Setup-VLANs-and-Routing) - VLAN setup, Inter-VLAN routing, and OSPFv3
+* [5. DHCPv6 & ACLs](Setup-DHCPv6-and-ACLs) - IP address assignment and traffic-filtering ACLs
+* [6. IPAM & Documentation](Documentation-and-IPAM) - Complete IP address tables for all sites and WAN links
+* [7. Testing & Verification](Testing-and-Verification) - Verification matrix and CLI troubleshooting commands
+* [8. Design Decisions & Glossary](Design-Decisions-and-Glossary) - Rationale for choices and simple explanations of technical terms
 
 ---
 
-## Szenario & Topologie
+## Scenario & Topology
 
-Die Streamline GmbH migriert ihr bisheriges IPv4-Netz vollständig auf natives IPv6. Es gibt 4 Standorte (Hamburg, Lübeck, Berlin, München), die im Full-Mesh über serielle Leitungen vernetzt sind.
+Streamline GmbH is migrating its entire network from IPv4 to native IPv6 (no Dual-Stack). The network consists of 4 sites (Hamburg, Lübeck, Berlin, Munich) connected in a full-mesh topology using serial WAN lines.
 
-| Standort | Router | Switch | VLANs | Geräte |
+| Site | Router | Switch | VLANs | Connected Devices |
 | :--- | :--- | :--- | :--- | :--- |
-| Hamburg (HH) | RT-HH-01 | SW-HH-01 | V10, V20 | 2 Clients |
-| Lübeck (HL) | RT-HL-01 | SW-HL-01 | V30, V40 | 2 Clients |
-| Berlin (B) | RT-B-01 | SW-B-01 | V50 | DNS + Web-Server |
-| München (M) | RT-M-01 | SW-M-01 | V60 | Web-Server |
+| Hamburg (HH) | RT-HH-01 | SW-HH-01 | V10, V20 | 2 Client PCs |
+| Lübeck (HL) | RT-HL-01 | SW-HL-01 | V30, V40 | 2 Client PCs |
+| Berlin (B) | RT-B-01 | SW-B-01 | V50 | DNS + Web Server |
+| Munich (M) | RT-M-01 | SW-M-01 | V60 | Web Server |
 
-*Die Router sind im Full-Mesh über serielle WAN-Links verbunden (insgesamt 6 P2P-Strecken).*
+*The 4 routers are connected in a full-mesh via serial WAN links (6 point-to-point connections in total).*
 
 ---
 
-## MoSCoW Priorisierung
+## MoSCoW Priorities
 
-* **Must:** IPAM, Basiskonfiguration, VLANs, statisches Routing, OSPFv3 (PID 42, Area 0), DHCPv6 Stateless, SSH- & HTTP/HTTPS-ACLs, grundlegende Absicherung (Passwörter, Banner, SSH).
-* **Should:** DHCPv6 Stateful (Hamburg V10), vollständige IPAM- & Geräte-Konfig-Doku.
-* **Could:** DHCPv6 Relay (Doku da PT-Limitation), Hosting der Doku auf dem Web-Server.
+* **Must:** IPAM, basic device setup, VLANs, static routing, OSPFv3 (PID 42, Area 0), Stateless DHCPv6, SSH- and HTTP/HTTPS-ACLs, basic device securing (passwords, banner, SSH).
+* **Should:** Stateful DHCPv6 (Hamburg V10), complete IPAM and configuration documentation.
+* **Could:** DHCPv6 Relay (documented due to Packet Tracer limitations), hosting this wiki on the local Berlin Web Server.
 * **Won't:** Dual-Stack, NAT/NAT64, IPv4.
