@@ -13,6 +13,7 @@ Documentation for the network connection and IPv6 migration of Streamline GmbH f
 * [6. IPAM & Documentation](Documentation-and-IPAM) - Complete IP address tables for all sites and WAN links
 * [7. Testing & Verification](Testing-and-Verification) - Verification matrix and CLI troubleshooting commands
 * [8. Design Decisions & Glossary](Design-Decisions-and-Glossary) - Rationale for choices and simple explanations of technical terms
+* [9. Developer's Guide](Developer-Guide) - Explanation of the network and migration using software development analogies
 
 ---
 
