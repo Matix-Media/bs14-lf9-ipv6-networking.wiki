@@ -1,79 +1,61 @@
-# Grundlagen (IPv6-Grundwissen)
+# Grundlagen
 
-Dieses Kapitel fasst das theoretische Fundament zusammen, welches für das Verständnis der IPv6-Migration und der gewählten Konfigurationen notwendig ist.
+Zusammenfassung der wichtigsten Konzepte, die für die IPv6-Migration und Konfiguration notwendig sind.
 
 ---
 
 ## 1. IPv6-Adresstypen
 
-Im Gegensatz zu IPv4 werden bei IPv6 Adressen standardmäßig in Hexadezimalnotation geschrieben und sind 128 Bit lang. Für dieses Projekt werden drei spezifische Adresstypen verwendet:
+Für das Projekt werden drei Adresstypen verwendet:
 
-### A. Global Unicast Addresses (GUA)
-* **Bereich:** `2000::/3` (für dieses Projekt simuliert aus `2001:db8::/32`)
-* **Bedeutung:** Entspricht den öffentlichen IPv4-Adressen. Sie sind weltweit eindeutig und im Internet routingfähig.
-* **Struktur:** Besteht aus dem globalen Routing-Präfix, der Subnetz-ID und der Interface-ID (Host-Anteil, typischerweise 64 Bit).
+### Global Unicast Address (GUA)
+* **Bereich:** `2000::/3` (simuliert aus `2001:db8::/32`)
+* **Verwendung:** Entspricht öffentlichen IPv4-Adressen. Weltweit eindeutig und im Internet routingfähig.
+* **Aufbau:** Besteht aus globalem Routing-Präfix, Subnetz-ID und Interface-ID (Host-Anteil, /64).
 
-### B. Unique Local Addresses (ULA)
-* **Bereich:** `fc00::/7` (praktisch meist `fd00::/8`)
-* **Bedeutung:** Entspricht den privaten IPv4-Adressbereichen (z.B. `10.0.0.0/8`). Sie werden innerhalb einer Organisation geroutet, aber niemals im globalen Internet.
-* **Einsatz im Projekt:** Verbindung der Standorte über die Punkt-zu-Punkt-WAN-Strecken (serielle Leitungen).
+### Unique Local Address (ULA)
+* **Bereich:** `fc00::/7` (praktisch `fd00::/8`)
+* **Verwendung:** Entspricht privaten IPv4-Bereichen (RFC 1918). Wird nur intern geroutet, nicht im öffentlichen Internet.
+* **Einsatz:** WAN-Verbindungen (serielle Punkt-zu-Punkt-Strecken).
 
-### C. Link-Local Addresses (LLA)
+### Link-Local Address (LLA)
 * **Bereich:** `fe80::/10`
-* **Bedeutung:** Jedes IPv6-aktivierte Interface generiert automatisch eine Link-Local-Adresse. Sie ist nur im selben Layer-2-Segment (Link) gültig und wird nicht über Router hinweg weitergeleitet.
-* **Funktion:** Unabdingbar für das Neighbor Discovery Protocol (NDP) und als Next-Hop-Adresse für Routing-Protokolle (z.B. OSPFv3).
+* **Verwendung:** Wird auf jedem IPv6-Interface automatisch generiert. Nur im eigenen Layer-2-Segment gültig.
+* **Einsatz:** Wichtig für NDP (Neighbor Discovery Protocol) und als Next-Hop-Adresse für Routing-Protokolle wie OSPFv3.
 
 ---
 
-## 2. IPv6-Autokonfiguration (DHCPv6 vs. SLAAC)
+## 2. IP-Vergabe (SLAAC vs. DHCPv6)
 
-Für die Zuweisung von IPv6-Adressen an Clients gibt es verschiedene Mechanismen, die über Flags in den Router Advertisements (RA) gesteuert werden:
-
-```
-                  +--------------------------------+
-                  | Router Advertisement (RA)      |
-                  +--------------------------------+
-                                  |
-            +---------------------+---------------------+
-            |                                           |
-    [M=0, O=0]                                  [O=1 oder M=1]
-            |                                           |
-            v                                           v
-     Nur SLAAC (Standard)                      Zusatzdienste aktiv
-  (Adresse & Gateway autonom)                           |
-                                          +-------------+-------------+
-                                          |                           |
-                                      [M=0, O=1]                  [M=1, O=*]
-                                          |                           |
-                                          v                           v
-                                     Stateless DHCP              Stateful DHCP
-                                 (SLAAC + DNS via DHCP)     (Adresse + DNS via DHCP)
-```
+Die Verteilung der IP-Adressen an Clients wird über Router Advertisements (RA) gesteuert:
 
 * **SLAAC (Stateless Address Autoconfiguration):**
-  * Der Client lauscht auf Router Advertisements, nimmt das `/64`-Präfix und generiert die Interface-ID selbst (entweder per EUI-64 aus der MAC-Adresse oder über temporäre Zufalls-IDs).
-  * **Vorteil:** Kein DHCP-Server nötig, sehr ausfallsicher.
-* **Stateless DHCPv6 (SLAAC + DHCPv6-Server):**
-  * Der Client bezieht seine Adresse und sein Standard-Gateway per SLAAC, holt sich aber zusätzliche Informationen (wie DNS-Server-IPs oder Domain-Namen) von einem DHCPv6-Server.
-  * **Steuerung:** `other-config-flag` (O-Flag) = 1, `managed-config-flag` (M-Flag) = 0.
+  * Der Client lauscht auf RAs, nimmt das /64-Präfix und generiert die Interface-ID selbst (per EUI-64 oder zufällig).
+  * Kein DHCP-Server notwendig.
+
+* **Stateless DHCPv6 (SLAAC + DHCPv6):**
+  * Der Client holt sich seine IP-Adresse und das Default Gateway über SLAAC.
+  * DNS-Server und andere Optionen holt er sich von einem DHCPv6-Server.
+  * **Flags in RA:** `other-config-flag` (O-Flag) = 1, `managed-config-flag` (M-Flag) = 0.
+
 * **Stateful DHCPv6:**
-  * Der Client bezieht sowohl seine IPv6-Adresse als auch DNS-Informationen vollständig vom DHCPv6-Server. Der Router vergibt in diesem Szenario per RA nur das Standard-Gateway.
-  * **Steuerung:** `managed-config-flag` (M-Flag) = 1.
+  * Der Client bezieht IP-Adresse und DNS-Daten komplett vom DHCPv6-Server (ähnlich wie bei IPv4).
+  * **Flags in RA:** `managed-config-flag` (M-Flag) = 1.
 
 ---
 
-## 3. Dynamic Routing mit OSPFv3
+## 3. OSPFv3
 
-OSPFv3 (Open Shortest Path First Version 3) ist das Standard-Routing-Protokoll für IPv6. Wichtige Unterschiede zu OSPFv2 (IPv4):
-* **Prozessierung per Link:** OSPFv3 läuft auf Basis von Links (Subnetzen), nicht auf Basis von IPv6-Netzwerkpräfixen. Router im gleichen Link können Nachbarn werden, selbst wenn sie unterschiedliche IPv6-Subnetze verwenden.
-* **Link-Local Next Hop:** IPv6 verwendet Link-Local-Adressen (`fe80::`) als Next-Hop-Adressen für den OSPFv3-Nachbarschaftsaufbau und die Routen-Eintragung.
-* **Router-ID:** Da IPv6-Adressen 128 Bit groß sind, verwendet OSPFv3 weiterhin eine **32-Bit-Router-ID** in IPv4-Schreibweise (z.B. `1.1.1.1`). Diese muss manuell konfiguriert werden, da ohne IPv4-Adressen auf den Geräten keine automatische ID ermittelt werden kann.
+OSPFv3 ist die IPv6-Version des Link-State-Routing-Protokolls. Wichtigste Unterschiede zu OSPFv2 (IPv4):
+* **Nachbarschaft über Links:** OSPFv3 läuft pro Link, nicht pro IP-Subnetz.
+* **Next Hop:** Link-Local-Adressen (`fe80::`) werden als Next-Hop für den Aufbau und das Routing genutzt.
+* **Router-ID:** Da im Netz keine IPv4-Adressen aktiv sind, muss die 32-Bit-Router-ID (in IPv4-Notation, z.B. `1.1.1.1`) zwingend manuell gesetzt werden. Ohne ID startet der OSPF-Prozess nicht.
 
 ---
 
-## 4. IPv6 Access Control Lists (ACLs)
+## 4. Access Control Lists (ACLs)
 
-IPv6-Access-Lists filtern den Datenverkehr basierend auf IP-Adressen, Ports und Protokollen. Wichtige Besonderheiten:
-* **Implizite Permits:** Am Ende jeder IPv6-ACL stehen implizite Freigaben für Neighbor Discovery (ND) Pakete (`permit icmp any any nd-na` und `permit icmp any any nd-ns`). Dadurch wird verhindert, dass eine ACL versehentlich die grundlegende IPv6-Kommunikation (Adressauflösung) blockiert.
-* **Implizites Deny:** Nach den impliziten ND-Freigaben folgt – wie bei IPv4 – ein implizites `deny ipv6 any any`. Daher muss am Ende einer erlaubenden ACL ein explizites `permit ipv6 any any` stehen.
-* **Platzierung:** IPv6-ACLs werden mit dem Befehl `ipv6 traffic-filter [ACL-NAME] [in|out]` auf Schnittstellen angewendet.
+IPv6-Access-Lists filtern Verkehr nach Quell-/Zieladresse und Port. Besonderheiten:
+* **Implizite ND-Freigaben:** Am Ende jeder IPv6-ACL sind NDP-Pakete (`permit icmp any any nd-na` und `permit icmp any any nd-ns`) automatisch erlaubt. Dadurch wird verhindert, dass eine ACL die ARP-ähnliche Adressauflösung blockiert.
+* **Explicit Permit:** Nach den ND-Freigaben greift das implizite `deny ipv6 any any`. Will man Verkehr erlauben, muss am Ende der ACL zwingend ein `permit ipv6 any any` stehen.
+* **Zuweisung:** Wird mit `ipv6 traffic-filter [Name] [in|out]` auf Interfaces angewendet.

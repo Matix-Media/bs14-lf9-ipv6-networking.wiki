@@ -1,36 +1,34 @@
-# Vorgehen: VLANs & Routing
+# VLANs & Routing
 
-Dieses Kapitel dokumentiert das Vorgehen zur Konfiguration von VLANs, Switches, Inter-VLAN-Routing (Router-on-a-Stick) sowie die Einrichtung des Routings (zuerst statisch, danach Migration auf OSPFv3).
+Einrichtung der Switches (VLANs, Access, Trunk) und des Routings (statisch und OSPFv3).
 
 ---
 
-## 1. VLAN- & Switch-Konfiguration
+## 1. Switches & VLANs
 
-Zur Trennung der logischen Netze werden VLANs eingerichtet. Das Gateway befindet sich auf dem Router (Router-on-a-Stick). Der Switch benötigt für die Administration ein Interface im Management-VLAN (SVI).
-
-### A. Konfiguration am Switch (Beispiel Hamburg: `SW-HH-01`)
+### Konfiguration am Switch (Beispiel Hamburg: `SW-HH-01`)
 ```ios
-! 1. VLANs definieren
+! VLANs anlegen
 vlan 10
  name HH-Users-A
 vlan 20
  name HH-Users-B
 exit
 
-! 2. Access-Ports zuweisen (Clients)
+! Access-Ports zuweisen
 interface FastEthernet0/1
- description PC-Client-1 in VLAN 10
+ description Client 1 (VLAN 10)
  switchport mode access
  switchport access vlan 10
  no shutdown
 
 interface FastEthernet0/2
- description PC-Client-2 in VLAN 20
+ description Client 2 (VLAN 20)
  switchport mode access
  switchport access vlan 20
  no shutdown
 
-! 3. Trunk-Link zum Router konfigurieren
+! Trunk-Port zum Router
 interface GigabitEthernet0/1
  description Uplink zu RT-HH-01
  switchport trunk encapsulation dot1q
@@ -38,9 +36,9 @@ interface GigabitEthernet0/1
  switchport trunk allowed vlan 10,20
  no shutdown
 
-! 4. Management-SVI einrichten (Switch-Administration)
+! Management SVI
 interface Vlan10
- description Switch Management IPv6
+ description Switch Management SVI
  ipv6 address 2001:db8:1:10::2/64
  no shutdown
 ```
@@ -49,24 +47,21 @@ interface Vlan10
 
 ## 2. Router-on-a-Stick (RT-HH-01 Subinterfaces)
 
-Der Router bündelt den Datenverkehr der verschiedenen VLANs über ein einziges physisches Interface. Dazu werden logische Subinterfaces erstellt und mit dem 802.1Q-Tag des entsprechenden VLANs versehen.
-
 ```ios
 ! Physisches Interface aktivieren
 interface GigabitEthernet0/0
  no shutdown
 
-! Subinterface für VLAN 10 (HH-Users-A)
+! Gateway für VLAN 10 (Hamburg)
 interface GigabitEthernet0/0.10
- description Gateway für VLAN 10 (Hamburg)
+ description Gateway VLAN 10 (Hamburg)
  encapsulation dot1Q 10
  ipv6 address 2001:db8:1:10::1/64
  no shutdown
 
-! Subinterface für VLAN 20 (HH-Users-B)
+! Gateway für VLAN 20 (Hamburg)
 interface GigabitEthernet0/0.20
- description Gateway für VLAN 20 (Hamburg)
- encapsulation dot1Q 20
+ description Gateway VLAN 20 (Hamburg)
  encapsulation dot1Q 20
  ipv6 address 2001:db8:1:20::1/64
  no shutdown
@@ -74,92 +69,67 @@ interface GigabitEthernet0/0.20
 
 ---
 
-## 3. Statisches Routing (Basis-Umsetzung)
+## 3. Statisches Routing
 
-Vor dem Dynamic Routing wird zur Verifikation die statische Wegewahl konfiguriert. Jeder Router benötigt Routen für alle Netze, die nicht direkt an ihn angeschlossen sind. Die Next-Hop-Adressen sind die ULA-WAN-Schnittstellen der Nachbarrouter.
+Jeder Router benötigt statische Routen für alle nicht direkt angeschlossenen Netze. Als Next-Hop werden die ULA-Adressen der Nachbar-Interfaces verwendet.
 
 ### RT-HH-01 (Hamburg)
 ```ios
-! Routen nach Lübeck (V30 & V40)
 ipv6 route 2001:db8:2:30::/64 fd00::1:2
 ipv6 route 2001:db8:2:40::/64 fd00::1:2
-
-! Route nach Berlin (V50)
 ipv6 route 2001:db8:3:50::/64 fd00::2:2
-
-! Route nach München (V60)
 ipv6 route 2001:db8:4:60::/64 fd00::3:2
 ```
 
 ### RT-HL-01 (Lübeck)
 ```ios
-! Routen nach Hamburg (V10 & V20)
 ipv6 route 2001:db8:1:10::/64 fd00::1:1
 ipv6 route 2001:db8:1:20::/64 fd00::1:1
-
-! Route nach Berlin (V50)
 ipv6 route 2001:db8:3:50::/64 fd00::4:2
-
-! Route nach München (V60)
 ipv6 route 2001:db8:4:60::/64 fd00::5:2
 ```
 
 ### RT-B-01 (Berlin)
 ```ios
-! Routen nach Hamburg (V10 & V20)
 ipv6 route 2001:db8:1:10::/64 fd00::2:1
 ipv6 route 2001:db8:1:20::/64 fd00::2:1
-
-! Routen nach Lübeck (V30 & V40)
 ipv6 route 2001:db8:2:30::/64 fd00::4:1
 ipv6 route 2001:db8:2:40::/64 fd00::4:1
-
-! Route nach München (V60)
 ipv6 route 2001:db8:4:60::/64 fd00::6:2
 ```
 
 ### RT-M-01 (München)
 ```ios
-! Routen nach Hamburg (V10 & V20)
 ipv6 route 2001:db8:1:10::/64 fd00::3:1
 ipv6 route 2001:db8:1:20::/64 fd00::3:1
-
-! Routen nach Lübeck (V30 & V40)
 ipv6 route 2001:db8:2:30::/64 fd00::5:1
 ipv6 route 2001:db8:2:40::/64 fd00::5:1
-
-! Route nach Berlin (V50)
 ipv6 route 2001:db8:3:50::/64 fd00::6:1
 ```
 
 ---
 
-## 4. OSPFv3 (Dynamic Routing)
+## 4. OSPFv3 Konfiguration
 
-Um das statische Routing abzulösen, wird OSPFv3 implementiert. Dies ermöglicht eine automatische Routenfindung und Ausfallsicherheit (bei Ausfall einer WAN-Strecke ermittelt OSPFv3 alternative Pfade über andere Standorte).
+Die Migration von statischem Routing auf OSPFv3 erfolgt schrittweise: OSPFv3 konfigurieren, Nachbarschaften abwarten und anschließend die statischen Routen entfernen.
 
-### A. Migrations-Reihenfolge
-1. OSPFv3 vollständig auf allen Geräten konfigurieren und Nachbarschaften abwarten.
-2. Statische Routen entfernen, sobald die Routing-Tabelle die OSPF-Routen (gekennzeichnet mit `OI` für Inter-Area oder `O` für Intra-Area) anzeigt.
-
-### B. Router-ID-Verteilung
-Da in diesem Netz keine IPv4-Adressen aktiv sind, muss die 32-Bit-Router-ID zwingend manuell vergeben werden:
+### Router-ID-Verteilung (manuelle Zuweisung)
 * `RT-HH-01`: `1.1.1.1`
 * `RT-HL-01`: `2.2.2.2`
 * `RT-B-01`: `3.3.3.3`
 * `RT-M-01`: `4.4.4.4`
 
-### C. OSPFv3 Konfiguration am Beispiel `RT-HH-01`
+### Beispiel für RT-HH-01 (Hamburg)
 ```ios
-! 1. OSPFv3-Prozess starten und Router-ID zuweisen (Prozess-ID 42)
+! 1. OSPFv3 Prozess 42 starten und ID setzen
 ipv6 router ospf 42
  router-id 1.1.1.1
- ! LAN-Schnittstellen auf passiv setzen (keine OSPF-Pakete zum Client)
+ ! Verhindert OSPF-Hellos im Client-LAN
  passive-interface GigabitEthernet0/0.10
  passive-interface GigabitEthernet0/0.20
  exit
 
-! 2. OSPFv3 auf den WAN-Interfaces aktivieren (Area 0)
+! 2. Auf WAN-Schnittstellen aktivieren
 interface Serial0/1/0
  ipv6 ospf 42 area 0
 
@@ -169,7 +139,7 @@ interface Serial0/1/1
 interface Serial0/2/0
  ipv6 ospf 42 area 0
 
-! 3. OSPFv3 auf den LAN-Subinterfaces aktivieren (um die Netze zu announcen)
+! 3. Auf LAN-Subinterfaces aktivieren
 interface GigabitEthernet0/0.10
  ipv6 ospf 42 area 0
 
@@ -177,11 +147,11 @@ interface GigabitEthernet0/0.20
  ipv6 ospf 42 area 0
 ```
 
-### D. OSPFv3 Konkonfiguration auf den übrigen Routern (Analog)
-*Auf allen anderen Routern wird OSPF ebenfalls gestartet, die jeweilige ID eingetragen, passive Interfaces definiert und auf allen Interfaces (WAN und LAN-Subinterfaces) mit `ipv6 ospf 42 area 0` zugewiesen.*
+### OSPFv3 auf den anderen Routern
+Die Einrichtung erfolgt analog auf allen Geräten (OSPFv3-Prozess starten, jeweilige Router-ID setzen, Client-Schnittstellen als `passive-interface` eintragen und alle beteiligten Schnittstellen mit `ipv6 ospf 42 area 0` versehen).
 
-### E. Entfernen der statischen Routen (Beispiel Hamburg)
-Sobald `show ipv6 ospf neighbor` alle Nachbarschaften anzeigt, können die statischen Routen gelöscht werden:
+### Statische Routen entfernen (Beispiel Hamburg)
+Sobald die Nachbarschaften stehen, die alten statischen Einträge löschen:
 ```ios
 no ipv6 route 2001:db8:2:30::/64 fd00::1:2
 no ipv6 route 2001:db8:2:40::/64 fd00::1:2

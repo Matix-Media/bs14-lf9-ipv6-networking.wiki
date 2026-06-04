@@ -1,21 +1,19 @@
-# Vorgehen: Basiskonfiguration
+# Basiskonfiguration
 
-Dieses Kapitel beschreibt das schrittweise Vorgehen zur Einrichtung der Basiskonfiguration auf allen Routern (Cisco ISR4331) und Switches (Cisco Catalyst 3650).
+Konfigurationsschritte für alle Router (Cisco ISR4331) und Switches (Cisco Catalyst 3650).
 
 ---
 
-## Schritt 1: Systemidentifikation & Banner einrichten
-
-Melden Sie sich an der CLI des Gerätes an und wechseln Sie in den globalen Konfigurationsmodus. Konfigurieren Sie den Hostnamen gemäß den Namenskonventionen und richten Sie den standardisierten Warnbanner (MOTD) ein.
+## 1. Hostname & Banner
 
 ```ios
 enable
 configure terminal
 
-! Hostname setzen (Beispiel für Hamburg Router)
+! Hostname setzen (Beispiel Hamburg)
 hostname RT-HH-01
 
-! Warnbanner konfigurieren
+! Login-Warnung einrichten
 banner motd #
 ============================================================
   ZUGANG NUR FUER AUTORISIERTE PERSONEN - B@ltic Networks
@@ -26,45 +24,39 @@ banner motd #
 
 ---
 
-## Schritt 2: Konsolen- und Privileg-Zugriff absichern
-
-Sichern Sie den direkten Zugang über die Konsole ab und definieren Sie das verschlüsselte Enable-Passwort für den privilegierten Modus. Aktivieren Sie zudem die allgemeine Passwortverschlüsselung.
+## 2. Passwörter & lokale Sicherheit
 
 ```ios
-! Enable-Passwort verschlüsselt setzen
+! Enable-Passwort setzen (verschlüsselt)
 enable secret Str3amline!
 
-! Konsolenzugang absichern
+! Konsolenzugriff absichern
 line console 0
  password Consol3!
  login
  logging synchronous
  exit
 
-! Passwortverschlüsselung im System aktivieren
+! Passwortverschlüsselung aktivieren
 service password-encryption
 ```
 
 ---
 
-## Schritt 3: SSH für Remote-Administration einrichten
-
-Der SSH-Zugriff muss konfiguriert werden, um Telnet abzulösen. Hierzu muss ein Domain-Name gesetzt sein, um die RSA-Krypto-Schlüssel generieren zu können. Anschließend wird ein lokaler Administrator-Account erstellt.
+## 3. SSH einrichten
 
 ```ios
-! Domain setzen (Voraussetzung für RSA-Key)
+! Domain setzen (nötig für RSA)
 ip domain-name baltic-networks.de
 
-! Lokalen Admin-User anlegen
+! Lokaler Admin-User
 username admin secret Adm1n!Secure
 
-! RSA-Kryptoschlüssel generieren (Modulus: 2048 Bit)
+! RSA-Key generieren
 crypto key generate rsa modulus 2048
 
-! SSH-Version 2 erzwingen
+! SSH v2 erzwingen und Telnet abschalten
 ip ssh version 2
-
-! SSH auf den VTY-Lines erzwingen
 line vty 0 4
  transport input ssh
  login local
@@ -73,39 +65,40 @@ line vty 0 4
 
 ---
 
-## Schritt 4: IPv6-Unicast-Routing aktivieren
+## 4. IPv6-Routing aktivieren
 
-Dieser Schritt ist **kritisch**. Ohne diesen Befehl verhalten sich Router und L3-Switches wie IPv6-Hosts und leiten keine IPv6-Pakete zwischen den Schnittstellen weiter.
+Dieser Befehl muss zwingend auf jedem Router und Layer-3-Switch konfiguriert werden, da sonst keine IPv6-Pakete weitergeleitet werden.
 
 ```ios
-! IPv6 Routing global aktivieren
 ipv6 unicast-routing
 ```
 
 ---
 
-## Schritt 5: Schnittstellen konfigurieren (WAN-Links)
+## 5. Interface-Konfiguration (WAN-Links)
 
-Konfigurieren Sie die IP-Adressen und Beschreibungen auf den physischen Schnittstellen der WAN-Verbindungen.
+Beispielhafte Konfiguration der seriellen Verbindungen und des LAN-Interfaces auf `RT-HH-01`:
 
 ```ios
-! Beispiel für RT-HH-01 (Verbindungen zu HL, B und M)
+! Serielles Interface zu RT-HL-01
 interface Serial0/1/0
  description WAN-Link zu RT-HL-01
  ipv6 address fd00::1:1/64
  no shutdown
 
+! Serielles Interface zu RT-B-01
 interface Serial0/1/1
  description WAN-Link zu RT-B-01
  ipv6 address fd00::2:1/64
  no shutdown
 
+! Serielles Interface zu RT-M-01
 interface Serial0/2/0
  description WAN-Link zu RT-M-01
  ipv6 address fd00::3:1/64
  no shutdown
 
-! Physisches LAN-Interface aktivieren
+! LAN-Interface zum Switch
 interface GigabitEthernet0/0
  description Trunk-Verbindung zum Switch SW-HH-01
  no shutdown
@@ -113,12 +106,11 @@ interface GigabitEthernet0/0
 
 ---
 
-## Schritt 6: Switch-spezifische default Route einrichten
+## 6. Switch-spezifisch: Default Route
 
-Damit die Switches für administrative Zwecke (z.B. SSH) aus anderen Subnetzen erreichbar sind, benötigen sie ein Standard-Gateway. Dies wird im IPv6-Bereich über eine statische Default-Route gelöst.
+Damit die Switches aus anderen Netzen über SSH erreichbar sind, benötigen sie eine Default Route zum lokalen Router-Subinterface:
 
 ```ios
 ! Auf den Switches konfigurieren (Beispiel Hamburg)
 ipv6 route ::/0 2001:db8:1:10::1
 ```
-*Hierbei ist `2001:db8:1:10::1` die GUA-IP-Adresse des entsprechenden Router-Subinterfaces (Gateway für das Management-VLAN).*

@@ -1,82 +1,78 @@
-# Funktionstests & Fehlerdiagnose
+# Funktionstests
 
-Dieses Kapitel beschreibt das Vorgehen zur Überprüfung der Netzwerkfunktionalität sowie nützliche Befehle zur Fehleranalyse (Troubleshooting).
+Prüfmatrix zur Abnahme der Funktionalität und Befehle zur Fehlersuche.
 
 ---
 
-## 1. Test-Matrix (Abnahme-Protokoll)
+## 1. Test-Matrix
 
-Alle Tests müssen direkt auf den Endgeräten oder Routern in der CLI durchgeführt werden (nicht über das Packet Tracer "Briefumschlag"-Symbol).
+*Hinweis: Alle Tests sind direkt auf den Endgeräten oder Routern in der CLI auszuführen. Der Packet Tracer-Umschlag (grafischer Ping) soll vermieden werden.*
 
-| Test-ID | Quelle | Ziel-Adresse / Service | Protokoll / Port | Erwartetes Ergebnis | Status |
+| Test-ID | Von | Zu / Service | Protokoll / Port | Erwartetes Ergebnis | Status |
 | :--- | :--- | :--- | :--- | :--- | :---: |
-| **T01** | `RT-HH-01` | `fd00::1:2` (RT-HL-01 WAN) | ICMP (Ping) | 5/5 Pakete erfolgreich empfangen | [ ] |
-| **T02** | `RT-HH-01` | `2001:db8:3:50::10` (Webserver Berlin) | ICMP (Ping) | 5/5 Pakete erfolgreich empfangen (OSPFv3 Routing ok) | [ ] |
-| **T03** | `CLI-HH-V10` | `2001:db8:1:10::1` (Default Gateway) | ICMP (Ping) | Ping erfolgreich | [ ] |
+| **T01** | `RT-HH-01` | `fd00::1:2` (RT-HL-01 WAN) | ICMP (Ping) | Ping erfolgreich (WAN-Verbindung ok) | [ ] |
+| **T02** | `RT-HH-01` | `2001:db8:3:50::10` (Webserver Berlin) | ICMP (Ping) | Ping erfolgreich (Routing über OSPFv3) | [ ] |
+| **T03** | `CLI-HH-V10` | `2001:db8:1:10::1` (Default Gateway) | ICMP (Ping) | Ping erfolgreich (Gateway-Erreichbarkeit) | [ ] |
 | **T04** | `CLI-HH-V10` | `2001:db8:1:20::10` (VLAN 20 Client) | ICMP (Ping) | Ping erfolgreich (Inter-VLAN-Routing) | [ ] |
-| **T05** | `CLI-HH-V10` | `2001:db8:3:50::10` (Webserver Berlin) | ICMP (Ping) | Ping erfolgreich (End-to-End Routing) | [ ] |
-| **T06** | `CLI-HH-V10` | `RT-B-01` (Management-IP) | SSH (Port 22) | Login-Aufforderung erscheint (Zugriff erlaubt) | [ ] |
-| **T07** | `CLI-HL-V30` | `RT-B-01` (Management-IP) | SSH (Port 22) | Verbindung wird abgelehnt/Timeout (SSH-ACL sperrt HL) | [ ] |
-| **T08** | `CLI-HH-V10` | `[2001:db8:3:50::10]` (Webserver Berlin) | HTTP (Port 80) | Webseite öffnet sich im Webbrowser | [ ] |
-| **T09** | `CLI-HL-V30` | `[2001:db8:3:50::10]` (Webserver Berlin) | HTTP (Port 80) | Verbindung abgelehnt (ACL sperrt HTTP für Lübeck) | [ ] |
-| **T10** | `CLI-HL-V30` | `[2001:db8:3:50::10]` (Webserver Berlin) | HTTPS (Port 443) | Webseite öffnet sich gesichert | [ ] |
-| **T11** | `RT-HH-01` | Nachbarschaften | OSPFv3 | 3 aktive Nachbarn (Full-Mesh) | [ ] |
-| **T12** | `CLI-HH-V10` | IP-Vergabe | DHCPv6 / SLAAC | Client erhält GUA-Adresse und DNS-Server-Eintrag | [ ] |
+| **T05** | `CLI-HH-V10` | `2001:db8:3:50::10` (Webserver Berlin) | ICMP (Ping) | Ping erfolgreich (End-to-End-Konnektivität) | [ ] |
+| **T06** | `CLI-HH-V10` | `RT-B-01` | SSH (Port 22) | Login-Eingabe möglich (Erlaubter Zugriff) | [ ] |
+| **T07** | `CLI-HL-V30` | `RT-B-01` | SSH (Port 22) | Connection refused / Timeout (ACL blockt Zugriff) | [ ] |
+| **T08** | `CLI-HH-V10` | `[2001:db8:3:50::10]` (Webserver Berlin) | HTTP (Port 80) | Webseite lädt | [ ] |
+| **T09** | `CLI-HL-V30` | `[2001:db8:3:50::10]` (Webserver Berlin) | HTTP (Port 80) | Verbindung abgelehnt (ACL blockt Port 80) | [ ] |
+| **T10** | `CLI-HL-V30` | `[2001:db8:3:50::10]` (Webserver Berlin) | HTTPS (Port 443) | Webseite lädt verschlüsselt | [ ] |
+| **T11** | `RT-HH-01` | Nachbarn | OSPFv3 | 3 aktive OSPF-Nachbarn vorhanden | [ ] |
+| **T12** | `CLI-HH-V10` | Interface-Status | DHCPv6 / SLAAC | IP erhalten & korrekter DNS-Server zugewiesen | [ ] |
 
 ---
 
-## 2. Nützliche CLI-Befehle (Cheat Sheet)
+## 2. Nützliche Befehle (Cheat Sheet)
 
-### A. Schnittstellen- und IP-Status
-* **Schnelle Übersicht aller IPv6-Interfaces:**
+### Interface- und IP-Status
+* **Schnittstellen und IPs auf einen Blick:**
   ```ios
   show ipv6 interface brief
   ```
-  *Zeigt IP-Adressen (GUA & Link-Local) sowie den Status (up/up) aller Schnittstellen.*
-* **Detaillierte Interface-Informationen:**
+* **Ausführliche Interface-Informationen (z.B. für Router Advertisements):**
   ```ios
   show ipv6 interface GigabitEthernet0/0.10
   ```
-  *Wichtig, um zu sehen, ob SLAAC-Meldungen gesendet werden und welche Flags (M/O) aktiv sind.*
 
-### B. Routing-Verifikation
-* **Komplette IPv6-Routingtabelle anzeigen:**
+### Routing-Verifikation
+* **Komplette IPv6-Routing-Tabelle:**
   ```ios
   show ipv6 route
   ```
-* **Nur statisch konfigurierte Routen anzeigen:**
+* **Nur statische Einträge:**
   ```ios
   show ipv6 route static
   ```
-* **Nur über OSPFv3 gelernte Routen anzeigen:**
+* **Nur OSPFv3-Routen:**
   ```ios
   show ipv6 route ospf
   ```
 
-### C. OSPFv3-Fehlerdiagnose
-* **OSPFv3-Nachbarn auflisten:**
+### OSPFv3-Kontrolle
+* **Aktive OSPFv3-Nachbarn:**
   ```ios
   show ipv6 ospf neighbor
   ```
-  *Erwartetes Ergebnis bei funktionstüchtigem WAN: 3 Nachbarn pro Router (im Full-Mesh).*
-* **OSPFv3-Datenbank anzeigen:**
+* **OSPFv3 Link-State-Datenbank:**
   ```ios
   show ipv6 ospf database
   ```
 
-### D. DHCPv6-Überwachung
-* **Konfigurierte DHCPv6-Pools anzeigen:**
+### DHCPv6-Prüfung
+* **Angelegte Pools:**
   ```ios
   show ipv6 dhcp pool
   ```
-* **Aktive IPv6-Adressleasen (Bindings) einsehen:**
+* **Aktuell vergebene IP-Adressen (Bindings):**
   ```ios
   show ipv6 dhcp binding
   ```
 
-### E. ACL-Statistik
-* **Access-Lists anzeigen und Treffer zählen:**
+### ACLs prüfen
+* **Filterregeln und Hitcount (Matches):**
   ```ios
   show ipv6 access-list
   ```
-  *Hilfreich beim Troubleshooting: Zeigt die Anzahl der Pakete ("matches") an, die von den einzelnen Regeln gefiltert wurden.*

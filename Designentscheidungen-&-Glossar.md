@@ -1,69 +1,46 @@
-# Designentscheidungen & Fachbegriffe (Glossar)
+# Designentscheidungen & Glossar
 
-Dieses Dokument erläutert die Auswahl der Netzwerk-Hardware und -Mechanismen für das Streamline-Projekt und definiert zentrale Fachbegriffe zur besseren Nachvollziehbarkeit.
-
----
-
-## 🛠️ 1. Warum diese Hardware-Auswahl?
-
-### A. Cisco ISR 4331 (Integrated Services Router)
-* **Begründung:** Der ISR 4331 ist ein moderner Branch-Router für mittlere Unternehmen. Er bietet:
-  * **Volle IPv6-Unterstützung:** Das Routing von IPv6-Paketen und die Filterung via Access-Lists (ACLs) erfolgt direkt in der Hardware (ASICs), was maximalen Durchsatz garantiert.
-  * **Modularen Aufbau:** Er verfügt über integrierte Gigabit-Ethernet-Schnittstellen und serielle Slots (für die WAN-Module).
-  * **Investitionsschutz:** Unterstützung von VPN, Quality of Service (QoS) und IPsec, was für spätere Erweiterungen der Standortkopplung wichtig ist.
-
-### B. Cisco Catalyst 3650 (Layer 3 Switch)
-* **Begründung:** Der Catalyst 3650 ist ein Enterprise-Switch an der Grenze zwischen Layer 2 und Layer 3 (Multilayer-Switch):
-  * **Management & Virtualisierung:** Unterstützt VLANs und 802.1Q-Trunking nach Industriestandard.
-  * **Layer-3-Fähigkeiten (SVI):** Erlaubt die Konfiguration von Switched Virtual Interfaces (SVIs) für IPv6. So kann der Switch eine eigene Management-Adresse im VLAN 10 erhalten, über die er per SSH aus anderen Netzen gewartet werden kann.
-  * **Power over Ethernet (PoE):** Ermöglicht die spätere direkte Stromversorgung von IP-Telefonen oder Access Points ohne zusätzliche Netzteile.
-
-### C. Serielle Verbindungen (WAN Links)
-* **Begründung:** In realen Netzwerken werden Standorte heute meist über Ethernet (MPLS) oder VPN gekoppelt. In Cisco Packet Tracer werden serielle Leitungen verwendet, da sie Punkt-zu-Punkt-Protokolle (wie HDLC oder PPP) nativ abbilden. Dies simuliert eine klassische Standleitung ohne Overhead und erzwingt ein klares Routing-Verhalten im Full-Mesh-Szenario.
+Erklärungen zu den gewählten Netzwerkkomponenten und Begriffen des Projekts.
 
 ---
 
-## ⚙️ 2. Warum diese Mechanismen?
+## 1. Hardware-Auswahl
 
-### A. OSPFv3 (Dynamisches Routing) statt statisches Routing
-* Statische Routen erfordern bei 4 Routern im Full-Mesh eine hohe Anzahl an manuellen Einträgen. Fällt ein serieller Link aus, bricht die Verbindung ab, da statische Routen nicht reagieren.
-* **OSPFv3** ermittelt die Wege automatisch. Fällt z.B. der Link *Hamburg ↔ München* aus, leitet OSPFv3 die Pakete automatisch über *Hamburg ↔ Berlin ↔ München* um (Redundanz/Ausfallsicherheit).
-
-### B. SLAAC mit Stateless DHCPv6
-* Unter IPv6 bilden Clients ihre IP-Adresse selbstständig über **SLAAC** (spart Server-Ressourcen und beschleunigt den Netzwerkbeitritt).
-* Da Standard-SLAAC (ohne RFC 8106-Erweiterung) jedoch keine DNS-Server-Adressen verteilt, nutzen wir **Stateless DHCPv6**. Der Client baut seine IP via SLAAC, fragt aber den DNS-Server einmalig beim DHCPv6-Server ab. Dies ist der ressourcenschonendste Weg für gemischte Client-Umgebungen.
-
-### C. Stateful DHCPv6 in Hamburg (V10)
-* Für den Hauptstandort Hamburg wird testweise Stateful DHCPv6 eingesetzt. Hierbei bestimmt der DHCP-Server die exakte IP-Adresse des Clients (wie bei IPv4). Das ist wichtig für administrative Audits und Compliance: Der Netzwerkadministrator kann im DHCP-Binding-Protokoll exakt nachvollziehen, welcher Client zu welchem Zeitpunkt welche IP-Adresse genutzt hat.
+* **Cisco ISR 4331 Router:**  
+  Ausgewählt als Standard-Router für die Standorte. Er bietet native Unterstützung für IPv6 (Routing, NDP, ACLs) direkt in der Hardware (ASICs), was Performanceverluste verhindert. Er verfügt zudem über die notwendigen Gigabit- und seriellen Interfaces.
+* **Cisco Catalyst 3650 Switches:**  
+  Diese Multilayer-Switches (Layer 3) ermöglichen es, VLANs und 802.1Q-Trunking einzurichten und gleichzeitig Management-Schnittstellen (SVIs) direkt mit IPv6-Adressen für SSH-Verbindungen zu konfigurieren.
+* **Serielle Leitungen (WAN):**  
+  In Packet Tracer sind serielle Verbindungen der einfachste Weg, um direkte Punkt-zu-Punkt-WAN-Strecken ohne Tunnel-Protokolle zu simulieren. Dies zwingt zu sauberem Routing.
 
 ---
 
-## 📖 3. Erklärung wichtiger Fachbegriffe (Glossar)
+## 2. Protokolle und Mechanismen
 
-### Präfixlänge (Prefix Length)
-* **Erklärung:** Die Präfixlänge gibt an, wie viele Bits einer IPv6-Adresse für das Netzwerk (Netzwerk-Anteil) reserviert sind. Sie wird mit einem Slash `/` am Ende der Adresse angegeben.
-* **Beispiel `/64`:** Eine IPv6-Adresse hat 128 Bit. Bei `/64` sind die ersten 64 Bit das Netz (Präfix) und die hinteren 64 Bit für das Endgerät (Interface ID). Im Gegensatz zu IPv4 entfallen komplizierte Subnetzmasken wie `255.255.255.192`.
+* **OSPFv3 vs. Statisches Routing:**  
+  Bei 4 vollvermaschten Standorten (Full-Mesh) wäre statisches Routing fehleranfällig und bietet keine Redundanz bei Leitungsausfällen. OSPFv3 berechnet Pfade dynamisch. Fällt eine serielle Leitung aus, leitet OSPFv3 den Verkehr automatisch über einen anderen Standort um.
+* **SLAAC mit Stateless DHCPv6:**  
+  SLAAC verringert die Last auf den Servern, da Clients ihre IP-Adresse selbst bilden. Da SLAAC standardmäßig keine DNS-Server-IPs verteilt, nutzen wir Stateless DHCPv6: Der Client generiert seine IP per SLAAC, fragt aber DNS-Server und Domain-Name beim DHCP-Server ab.
+* **Stateful DHCPv6 in Hamburg:**  
+  In Hamburg wird Stateful DHCPv6 zur administrativen Kontrolle eingesetzt. Damit vergibt der DHCP-Server feste IP-Adressen an Clients, was eine genaue Zuordnung von Client-IPs zu MAC-Adressen in den Logs ermöglicht (Auditing).
+* **IPv6 ACLs:**  
+  IPv6 verzichtet auf NAT. Jeder Client hat eine global erreichbare IP-Adresse (GUA). ACLs sind daher unverzichtbar, um unerwünschten Zugriff direkt an den Schnittstellen zu blockieren.
 
-### GUA (Global Unicast Address)
-* **Erklärung:** Die öffentliche IPv6-Adresse. Jedes Gerät mit einer GUA kann direkt aus dem Internet erreicht werden (sofern keine Firewall/ACL dies blockiert). GUAs beginnen heute meist mit einer `2` oder `3` (z.B. `2001:db8::`).
+---
 
-### ULA (Unique Local Address)
-* **Erklärung:** Das IPv6-Gegenstück zu den privaten IPv4-Adressen (z.B. `10.0.0.0/8`). ULAs werden im privaten Firmennetz geroutet, aber im weltweiten Internet blockiert. Sie beginnen mit `fd00::/8`.
+## 3. Glossar
 
-### LLA (Link-Local Address)
-* **Erklärung:** Eine IPv6-Adresse, die nur im selben physikalischen Netzsegment (Link) gültig ist. Sie beginnt immer mit `fe80::` und wird von Geräten automatisch generiert. Sie wird für die Kommunikation unter Nachbarn (z.B. ARP-Ersatz) und als Ziel für das Standard-Gateway (Next-Hop) verwendet.
-
-### NDP (Neighbor Discovery Protocol)
-* **Erklärung:** Ersetzt das veraltete ARP-Protokoll von IPv4. NDP nutzt ICMPv6-Pakete, um:
-  * Die MAC-Adresse zu IPv6-Adressen im LAN aufzulösen.
-  * Router im Netz zu finden (Router Solicitations / Advertisements).
-  * Doppelte IP-Adressen im Netz auszuschließen (Duplicate Address Detection - DAD).
-
-### VLAN (Virtual Local Area Network)
-* **Erklärung:** Eine logische Aufteilung eines physischen Switches in mehrere getrennte Netze. Clients in VLAN 10 können ohne Router nicht mit Clients in VLAN 20 kommunizieren, obwohl sie am selben Switch stecken.
-
-### Trunk-Port & 802.1Q
-* **Erklärung:** Ein Switchport, über den Datenverkehr für mehrere VLANs gleichzeitig fließen darf (z.B. die Verbindung vom Switch zum Router). Damit der Router weiß, welches Paket in welches VLAN gehört, wird der Standard **IEEE 802.1Q** genutzt, der jedem Paket ein unsichtbares Etikett ("Tag") mit der VLAN-ID anheftet.
-
-### Router-on-a-Stick
-* **Erklärung:** Ein Routing-Modell, bei dem ein Router über ein einziges physisches Kabel mit dem Switch verbunden ist. Die Schnittstelle des Routers wird in logische Unter-Schnittstellen (Subinterfaces) aufgeteilt (z.B. `Gi0/0.10` und `Gi0/0.20`), um den getaggten Datenverkehr zwischen den VLANs hin- und herzurouten.
+* **Präfixlänge:**  
+  Gibt an, wie viele Bits einer IPv6-Adresse (128 Bit) das Netzwerk definieren (z.B. `/64` bedeutet: 64 Bit Netz-ID, 64 Bit Host-ID).
+* **GUA (Global Unicast Address):**  
+  Eine öffentliche IPv6-Adresse (meist ab `2000::/3`), die global im Internet geroutet wird.
+* **ULA (Unique Local Address):**  
+  Eine private IPv6-Adresse (ab `fd00::/8`), vergleichbar mit privaten IPv4-Netzen (RFC 1918). Sie wird intern geroutet, aber nicht im Internet.
+* **LLA (Link-Local Address):**  
+  Schnittstellen-Adresse (ab `fe80::`), die nur im eigenen physikalischen Netzsegment gültig ist. Wichtig für NDP und als Next-Hop für Routing-Protokolle.
+* **NDP (Neighbor Discovery Protocol):**  
+  Ersetzt ARP bei IPv6. Nutzt ICMPv6 für die MAC-Adressauflösung, das Finden von Routern und den DAD (Duplicate Address Detection) Test.
+* **Trunk / 802.1Q:**  
+  Eine Verbindung zwischen Switch und Router, die Verkehr für mehrere VLANs gleichzeitig überträgt. Die Pakete werden mit VLAN-Tags (802.1Q) versehen.
+* **Router-on-a-Stick:**  
+  Routing-Verfahren, bei dem ein physisches Interface des Routers in mehrere logische Subinterfaces unterteilt wird, um Verkehr zwischen VLANs weiterzuleiten.
