@@ -1,16 +1,18 @@
 # Basic Configuration
 
-Initial setup steps for all routers (Cisco ISR4331) and switches (Cisco Catalyst 3650).
+Initial configuration steps to be executed on **ALL 4 routers (Cisco ISR4331)** and **ALL 4 switches (Cisco Catalyst 3650)** before configuring specific routing or services.
 
 ---
 
 ## 1. Hostname & Banner
 
+Configure the hostname and a login warning banner (MOTD) on all devices:
+
 ```ios
 enable
 configure terminal
 
-! Set Hostname (Example for Hamburg)
+! Set Hostname (Example for RT-HH-01)
 hostname RT-HH-01
 
 ! Set warning message
@@ -26,6 +28,8 @@ banner motd #
 
 ## 2. Passwords & Console Security
 
+Secure local console access and enable secret privileges:
+
 ```ios
 ! Set encrypted enable password
 enable secret Str3amline!
@@ -37,6 +41,12 @@ line console 0
  logging synchronous
  exit
 
+! Configure virtual terminal lines (SSH only, no Telnet)
+line vty 0 4
+ transport input ssh
+ login local
+ exit
+
 ! Encrypt all cleartext passwords in config file
 service password-encryption
 ```
@@ -45,6 +55,8 @@ service password-encryption
 
 ## 3. SSH Configuration
 
+Set up secure shell (SSH) access:
+
 ```ios
 ! Set domain name (required for RSA keys)
 ip domain-name baltic-networks.de
@@ -52,16 +64,17 @@ ip domain-name baltic-networks.de
 ! Local admin user
 username admin secret Adm1n!Secure
 
-! Generate RSA keys
+! Generate RSA keys (2048-bit modulus is required for SSH v2)
 crypto key generate rsa modulus 2048
 
-! Enforce SSH version 2 and block Telnet
+! Enforce SSH version 2
 ip ssh version 2
-line vty 0 4
- transport input ssh
- login local
- exit
 ```
+
+> [!TIP]
+> **SSH Verification:** Test SSH access from a client PC or another router:
+> `ssh -l admin 2001:db8:1:10::1` (Password: `Adm1n!Secure`).
+> If the connection closes immediately after connecting, ensure `login local` is correctly configured on the target's VTY lines.
 
 ---
 
@@ -75,43 +88,16 @@ ipv6 unicast-routing
 
 ---
 
-## 5. Interface Configuration (WAN Links)
+## 5. Physical LAN Interface Preparation
 
-Example configuration of serial interfaces and the LAN interface on `RT-HH-01`:
+Prepare the physical router interface that connects to the switch (no IP is assigned to the physical interface in a Router-on-a-Stick setup; it is only turned on):
 
 ```ios
-! Serial interface to RT-HL-01
-interface Serial0/1/0
- description WAN link to RT-HL-01
- ipv6 address fd00::1:1/64
- no shutdown
-
-! Serial interface to RT-B-01
-interface Serial0/1/1
- description WAN link to RT-B-01
- ipv6 address fd00::2:1/64
- no shutdown
-
-! Serial interface to RT-M-01
-interface Serial0/2/0
- description WAN link to RT-M-01
- ipv6 address fd00::3:1/64
- no shutdown
-
-! Physical LAN interface connected to the switch
-interface GigabitEthernet0/0
- description Trunk connection to SW-HH-01
+! physical LAN interface
+interface GigabitEthernet0/0/0
+ description Trunk to SW-HH-01
  no shutdown
 ```
 
----
-
-## 6. Switch Default Route
-
-Configure a default route on all switches so they can be managed via SSH from other subnets:
-
-```ios
-! Configure on switch (Example for Hamburg)
-ipv6 route ::/0 2001:db8:1:10::1
-```
-*Note: `2001:db8:1:10::1` is the IPv6 address of the router's LAN subinterface (the gateway).*
+> [!IMPORTANT]
+> **Interface Naming:** The Cisco ISR4331 routers in Packet Tracer use the three-level interface naming convention `GigabitEthernet0/0/0`, not `GigabitEthernet0/0`. If you see a `%Invalid interface type and number` error, run `show ip interface brief` to check the exact names of your interfaces.

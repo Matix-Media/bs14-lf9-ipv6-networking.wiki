@@ -1,109 +1,171 @@
 # DHCPv6 & Access Control Lists (ACLs)
 
-IP address allocation settings and network security filters.
+IP address allocation settings (SLAAC + Stateless DHCPv6 and Stateful DHCPv6) and network security filters (SSH restrictions, Web Server access, and ICMPv6 control).
 
 ---
 
 ## 1. Address Assignment (DHCPv6)
 
-### SLAAC with Stateless DHCPv6 (Default at all sites)
-Clients generate their own IP address using SLAAC. The DHCPv6 server only provides DNS server addresses and domain names.
+We use two primary configuration modes. Stateless DHCPv6 (SLAAC + DHCPv6 Server) is the default across all sites. Stateful DHCPv6 is configured specifically for Hamburg VLAN 10.
 
+### MUST – SLAAC with DHCPv6 Server (All Sites)
+
+Clients generate their own IP address via SLAAC, but request metadata (DNS Server and Domain Name) from the local router's DHCPv6 pool.
+
+#### RT-HH-01 (Hamburg)
 ```ios
-! Create DHCPv6 Pool
-ipv6 dhcp pool HH-VLAN10-POOL
+ipv6 dhcp pool HH-V10-POOL
  dns-server 2001:db8:3:50::10
  domain-name streamline.de
- exit
 
-! Bind pool to interface and enable the O-Flag (other-config)
-interface GigabitEthernet0/0.10
+ipv6 dhcp pool HH-V20-POOL
+ dns-server 2001:db8:3:50::10
+ domain-name streamline.de
+
+interface GigabitEthernet0/0/0.10
  ipv6 nd other-config-flag
- ipv6 dhcp server HH-VLAN10-POOL
- no ipv6 nd ra suppress
+ ipv6 dhcp server HH-V10-POOL
+
+interface GigabitEthernet0/0/0.20
+ ipv6 nd other-config-flag
+ ipv6 dhcp server HH-V20-POOL
 ```
 
-### Stateful DHCPv6 (Hamburg, VLAN 10)
-The DHCPv6 server controls and assigns the full IP addresses to clients (similar to IPv4 DHCP).
+#### RT-HL-01 (Lübeck)
+```ios
+ipv6 dhcp pool HL-V30-POOL
+ dns-server 2001:db8:3:50::10
+ domain-name streamline.de
+
+ipv6 dhcp pool HL-V40-POOL
+ dns-server 2001:db8:3:50::10
+ domain-name streamline.de
+
+interface GigabitEthernet0/0/0.30
+ ipv6 nd other-config-flag
+ ipv6 dhcp server HL-V30-POOL
+
+interface GigabitEthernet0/0/0.40
+ ipv6 nd other-config-flag
+ ipv6 dhcp server HL-V40-POOL
+```
+
+#### RT-B-01 (Berlin)
+```ios
+ipv6 dhcp pool B-V50-POOL
+ dns-server 2001:db8:3:50::10
+ domain-name streamline.de
+
+interface GigabitEthernet0/0/0.50
+ ipv6 nd other-config-flag
+ ipv6 dhcp server B-V50-POOL
+```
+
+#### RT-M-01 (Munich)
+```ios
+ipv6 dhcp pool M-V60-POOL
+ dns-server 2001:db8:3:50::10
+ domain-name streamline.de
+
+interface GigabitEthernet0/0/0.60
+ ipv6 nd other-config-flag
+ ipv6 dhcp server M-V60-POOL
+```
+
+---
+
+### SHOULD – Stateful DHCPv6 (Hamburg VLAN 10 Only)
+
+For administration and auditing, configure Stateful DHCPv6 on Hamburg's VLAN 10 so the router assigns client IPs dynamically.
+
+> [!WARNING]
+> Do not leave both pools active on the same interface. You must remove the previous stateless configuration using the `no` command first:
 
 ```ios
-! Create Stateful Pool
-ipv6 dhcp pool HH-VLAN10-STATEFUL
+! 1. Remove the old stateless server
+interface GigabitEthernet0/0/0.10
+ no ipv6 dhcp server HH-V10-POOL
+ no ipv6 nd other-config-flag
+
+! 2. Create the stateful pool
+ipv6 dhcp pool HH-V10-STATEFUL
  address prefix 2001:db8:1:10::/64 lifetime 86400 3600
  dns-server 2001:db8:3:50::10
  domain-name streamline.de
  exit
 
-! Bind pool to interface and enable the M-Flag (managed-config)
-interface GigabitEthernet0/0.10
+! 3. Bind the stateful pool and enable the M-Flag (managed-config)
+interface GigabitEthernet0/0/0.10
  ipv6 nd managed-config-flag
- ipv6 dhcp server HH-VLAN10-STATEFUL
- no ipv6 nd ra suppress
-```
-
-### DHCPv6 Relay (Documentation only due to Packet Tracer limits)
-If a central DHCPv6 server is used, configure the local interface to forward requests:
-```ios
-interface GigabitEthernet0/0.10
- ipv6 dhcp relay destination 2001:db8:3:50::10
+ ipv6 dhcp server HH-V10-STATEFUL
 ```
 
 ---
 
 ## 2. Access Control Lists (ACLs)
 
-### Limit SSH Access (VTY Lines)
-SSH management access to all routers and switches is only allowed from the Hamburg network (`2001:db8:1::/48`).
+IPv6 ACLs filter traffic based on source, destination, and port.
+
+> [!IMPORTANT]
+> Unlike IPv4, IPv6 ACLs do not have a default permit at the end for other traffic type—the last rule is always an implicit deny. You **must** add `permit ipv6 any any` at the end of every ACL to allow other traffic to pass.
+
+### MUST 1 – SSH Restricted to Hamburg (All Routers & Switches)
+
+SSH access to all devices' management lines (VTY) is restricted to the Hamburg network (`2001:db8:1::/48`).
 
 ```ios
-! Create ACL (apply on all devices)
 ipv6 access-list RESTRICT-SSH
- remark Allow SSH only from Hamburg
+ remark SSH only from Hamburg allowed
  permit tcp 2001:db8:1::/48 any eq 22
- remark Block all other SSH traffic
  deny tcp any any eq 22
- ! Mandatory: Allow all other IPv6 traffic
  permit ipv6 any any
 
-! Apply ACL to VTY lines
+! Apply to VTY lines
 line vty 0 4
  ipv6 access-class RESTRICT-SSH in
- exit
 ```
 
-### Limit Web Server Access (HTTP/HTTPS)
-Rules for the Berlin Web Server (`2001:db8:3:50::10`):
-* Hamburg clients are allowed to use HTTP (Port 80) and HTTPS (Port 443).
-* Lübeck clients are only allowed to use HTTPS (Port 443). HTTP (Port 80) is blocked for Lübeck.
+### MUST 2 – Web Server Port Access Control
+
+Configure access control for Web Servers: Hamburg is allowed HTTP and HTTPS, Lübeck is only allowed HTTPS (HTTP is blocked). Apply this on the Berlin router (`RT-B-01` for VLAN 50) and Munich router (`RT-M-01` for VLAN 60):
 
 ```ios
-! Configure on the Berlin Router (RT-B-01)
 ipv6 access-list WEB-ACCESS
- remark Hamburg allowed HTTP and HTTPS
- permit tcp 2001:db8:1::/48 host 2001:db8:3:50::10 eq 80
- permit tcp 2001:db8:1::/48 host 2001:db8:3:50::10 eq 443
- remark Lübeck allowed only HTTPS
- deny tcp 2001:db8:2::/48 host 2001:db8:3:50::10 eq 80
- permit tcp 2001:db8:2::/48 host 2001:db8:3:50::10 eq 443
- ! Allow all other traffic
+ remark Hamburg: HTTP and HTTPS allowed
+ permit tcp 2001:db8:1::/48 any eq 80
+ permit tcp 2001:db8:1::/48 any eq 443
+ remark Luebeck: only HTTPS allowed
+ deny tcp 2001:db8:2::/48 any eq 80
+ permit tcp 2001:db8:2::/48 any eq 443
+ remark Allow all other traffic
  permit ipv6 any any
 
-! Apply inbound on the Web Server subinterface
-interface GigabitEthernet0/0.50
+! Apply inbound on the Berlin server subinterface
+! RT-B-01:
+interface GigabitEthernet0/0/0.50
+ ipv6 traffic-filter WEB-ACCESS in
+
+! Apply inbound on the Munich server subinterface
+! RT-M-01:
+interface GigabitEthernet0/0/0.60
  ipv6 traffic-filter WEB-ACCESS in
 ```
 
-### ICMPv6 Filtering (Ping Control)
-*Important: Do not block NDP (Neighbor Discovery Protocol) packets, as this will break LAN communication completely.*
+---
+
+### SHOULD – ICMPv6 Traffic Control
+
+Control ICMPv6 traffic while ensuring that Neighbor Discovery Protocol (NDP) is permitted:
 
 ```ios
 ipv6 access-list ICMP-CONTROL
- remark Allow NDP packets (mandatory)
  permit icmp any any nd-na
  permit icmp any any nd-ns
- remark Allow Echo Requests (Ping) only from Hamburg
  permit icmp 2001:db8:1::/48 any echo
  permit icmp any any echo-reply
  deny icmp any any
  permit ipv6 any any
 ```
+
+> [!CAUTION]
+> Never block Neighbor Discovery advertisement (`nd-na`) and solicitation (`nd-ns`) packets, as it will completely break IPv6 communication in the local network.

@@ -21,22 +21,25 @@ The base prefix is `2001:db8::/32`. Subnets are divided per site into `/48` bloc
 
 ## 2. WAN Transport Networks (Unique Local - ULA)
 
-WAN point-to-point connections use the ULA prefix `fd00::/8`, with a `/64` subnet for each link:
+WAN point-to-point connections use the ULA prefix `fd00:0:0:X::/64` for each link. 
+
+> [!IMPORTANT]
+> The fourth block of the address (e.g. the `:1:`, `:2:` part) represents the subnet ID. Ensure you do not use the shorthand `fd00::1:1` as it represents `fd00:0:0:0:0:0:1:1`, which falls into the same `/64` network as `fd00::2:1`. You must write out the full fourth block (e.g., `fd00:0:0:1::1`).
 
 | WAN Link | Network ID (ULA /64) | Router A IP (Interface) | Router B IP (Interface) |
 | :--- | :--- | :--- | :--- |
-| **HH ↔ HL** | `fd00:0:0:1::/64` | `fd00::1:1` (`Se0/1/0` HH) | `fd00::1:2` (`Se0/1/0` HL) |
-| **HH ↔ B** | `fd00:0:0:2::/64` | `fd00::2:1` (`Se0/1/1` HH) | `fd00::2:2` (`Se0/1/0` B) |
-| **HH ↔ M** | `fd00:0:0:3::/64` | `fd00::3:1` (`Se0/2/0` HH) | `fd00::3:2` (`Se0/1/0` M) |
-| **HL ↔ B** | `fd00:0:0:4::/64` | `fd00::4:1` (`Se0/1/1` HL) | `fd00::4:2` (`Se0/1/1` B) |
-| **HL ↔ M** | `fd00:0:0:5::/64` | `fd00::5:1` (`Se0/2/0` HL) | `fd00::5:2` (`Se0/1/1` M) |
-| **B ↔ M** | `fd00:0:0:6::/64` | `fd00::6:1` (`Se0/2/0` B) | `fd00::6:2` (`Se0/2/0` M) |
+| **HH ↔ HL** | `fd00:0:0:1::/64` | `fd00:0:0:1::1` (`Se0/1/0` HH) | `fd00:0:0:1::2` (`Se0/1/0` HL) |
+| **HH ↔ B** | `fd00:0:0:2::/64` | `fd00:0:0:2::1` (`Se0/1/1` HH) | `fd00:0:0:2::2` (`Se0/1/1` B) |
+| **HH ↔ M** | `fd00:0:0:3::/64` | `fd00:0:0:3::1` (`Se0/2/0` HH) | `fd00:0:0:3::2` (`Se0/2/0` M) |
+| **HL ↔ B** | `fd00:0:0:4::/64` | `fd00:0:0:4::1` (`Se0/2/0` HL) | `fd00:0:0:4::2` (`Se0/2/0` B) |
+| **HL ↔ M** | `fd00:0:0:5::/64` | `fd00:0:0:5::1` (`Se0/1/1` HL) | `fd00:0:0:5::2` (`Se0/1/0` M) |
+| **B ↔ M** | `fd00:0:0:6::/64` | `fd00:0:0:6::1` (`Se0/1/0` B) | `fd00:0:0:6::2` (`Se0/1/1` M) |
 
 ---
 
 ## 3. Server IPs
 
-The servers have static IP assignments:
+The servers are configured with static IP addresses:
 * **DNS + Web Server (Berlin):** `2001:db8:3:50::10/64`
 * **Web Server (Munich):** `2001:db8:4:60::10/64`
 
@@ -44,15 +47,15 @@ The servers have static IP assignments:
 
 ## 4. Excel IPAM Template
 
-We recommend organizing your IPAM spreadsheet in Excel using the following tabs:
+We recommend organizing your IPAM spreadsheet in Excel/Calc using the following sheets:
 
-* **Tab 1: LAN Subnets:**  
-  Columns: Site, Device, Interface, VLAN-ID, IPv6-GUA-Address, Prefix, Type, Gateway IP, Description.
-* **Tab 2: WAN Links:**  
+* **Sheet 1: LAN Subnets:**  
+  Columns: Site, Device, Interface, VLAN-ID, IPv6 GUA Address, Prefix, Type, Gateway IP, Description.
+* **Sheet 2: WAN Links:**  
   Columns: Link Name, ULA Network ID, Router A, Interface A, IP A, Router B, Interface B, IP B.
-* **Tab 3: VLANs:**  
-  Columns: VLAN-ID, Name, Site, Network ID, Gateway, DHCP Mode.
-* **Tab 4: Passwords:**  
-  Columns: Device, Hostname, Type, Console Password, Enable Secret, SSH Username, SSH Password.
-* **Tab 5: Change-Log:**  
-  Columns: Date, Device, Change description, User, Test status.
+* **Sheet 3: VLAN-Overview:**  
+  Columns: VLAN-ID, Name, Site, Network ID, Gateway, Switch Port.
+* **Sheet 4: Passwords & Users:**  
+  Columns: Device, Type, Username, Password.
+* **Sheet 5: Configuration Log:**  
+  Columns: Device, Configuration Step, Command, Status, Tested On.

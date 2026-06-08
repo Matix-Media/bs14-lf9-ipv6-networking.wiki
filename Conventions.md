@@ -48,7 +48,7 @@ Point-to-point links over serial connections use the private ULA block `fd00::/8
 * **Default Gateways:** Always use `::1/64` (e.g., `2001:db8:1:10::1`).
 * **Switches (Management SVI):** Always use `::2/64` (e.g., `2001:db8:1:10::2`).
 * **Servers:** Static IPs starting from `::10` (e.g., DNS/Web Server Berlin: `2001:db8:3:50::10`).
-* **WAN interfaces (Serial):** The alphabetically first site gets `::1`, the second gets `::2`. (For example, on the HH ↔ HL link: HH has `fd00::1:1` and HL has `fd00::1:2`).
+* **WAN interfaces (Serial):** The alphabetically first site gets `::1`, the second gets `::2`. (For example, on the HH ↔ HL link: HH has `fd00:0:0:1::1` and HL has `fd00:0:0:1::2`).
 
 ---
 

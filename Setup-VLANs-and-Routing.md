@@ -1,12 +1,14 @@
 # VLANs & Routing
 
-Configuration steps for switches (VLANs, access ports, trunks) and routing (static and dynamic OSPFv3).
+Configuration steps for switches (VLAN creation, access ports, trunk lines) and routing (Router-on-a-Stick subinterfaces, baseline static routing, and dynamic OSPFv3 routing).
 
 ---
 
 ## 1. Switches & VLANs
 
-### Configuration on Switch (Example for Hamburg: `SW-HH-01`)
+Configure the Layer 2/3 Catalyst 3650 switches. Assign user ports to their respective VLANs and establish a trunk port to the router.
+
+### Example for Hamburg (`SW-HH-01`)
 ```ios
 ! Create VLANs
 vlan 10
@@ -15,148 +17,222 @@ vlan 20
  name HH-Users-B
 exit
 
-! Assign Access Ports to clients
-interface FastEthernet0/1
- description PC-Client 1 (VLAN 10)
+! Access ports for clients (Catalyst 3650 ports)
+interface GigabitEthernet1/0/3
+ description Client VLAN10
  switchport mode access
  switchport access vlan 10
  no shutdown
 
-interface FastEthernet0/2
- description PC-Client 2 (VLAN 20)
+interface GigabitEthernet1/0/4
+ description Client VLAN20
  switchport mode access
  switchport access vlan 20
  no shutdown
 
-! Configure Trunk Port to router
-interface GigabitEthernet0/1
- description Uplink to RT-HH-01
- switchport trunk encapsulation dot1q
+! Trunk port to the router RT-HH-01
+interface GigabitEthernet1/0/1
+ description Trunk to RT-HH-01
  switchport mode trunk
- switchport trunk allowed vlan 10,20
  no shutdown
 
-! Configure Management SVI
+! Switch Management SVI
 interface Vlan10
- description Switch Management SVI
  ipv6 address 2001:db8:1:10::2/64
+ no shutdown
+exit
+
+! Default route so the switch is reachable for SSH management from other subnets
+ipv6 route ::/0 2001:db8:1:10::1
+```
+
+### Server Sites: Berlin & Munich (Single VLAN, Simplified)
+
+Verify the exact port connected to the server. Assign it to the correct VLAN:
+
+```ios
+! SW-B-01 (Berlin)
+vlan 50
+ name B-Server
+exit
+interface GigabitEthernet1/0/3   ! Check the server port in Packet Tracer!
+ switchport mode access
+ switchport access vlan 50
+ no shutdown
+interface GigabitEthernet1/0/1
+ switchport mode trunk
+ switchport trunk allowed vlan 50
+ no shutdown
+
+! SW-M-01 (Munich)
+vlan 60
+ name M-Server
+exit
+interface GigabitEthernet1/0/3   ! Check the server port in Packet Tracer!
+ switchport mode access
+ switchport access vlan 60
+ no shutdown
+interface GigabitEthernet1/0/1
+ switchport mode trunk
+ switchport trunk allowed vlan 60
  no shutdown
 ```
 
+> [!WARNING]
+> Always run `show vlan brief` and `show interfaces trunk` on the switches to confirm that the ports are assigned to the correct VLAN and that the trunk is active. If a port is in VLAN 1, the client will not reach the router gateway.
+
 ---
 
-## 2. Router-on-a-Stick (RT-HH-01 Subinterfaces)
+## 2. Router-on-a-Stick (Router Subinterfaces)
 
-Configure virtual subinterfaces on the router's physical LAN interface to route traffic between VLANs:
+Configure virtual subinterfaces on the router's physical LAN interface (`GigabitEthernet0/0/0`) using 802.1Q encapsulation.
+
+### Subinterfaces for all Standouts
 
 ```ios
-! Enable physical interface
-interface GigabitEthernet0/0
- no shutdown
-
-! Subinterface for VLAN 10 (HH-Users-A)
-interface GigabitEthernet0/0.10
- description Gateway VLAN 10 (Hamburg)
+! RT-HH-01 (Hamburg)
+interface GigabitEthernet0/0/0.10
+ description Gateway VLAN10
  encapsulation dot1Q 10
  ipv6 address 2001:db8:1:10::1/64
  no shutdown
 
-! Subinterface for VLAN 20 (HH-Users-B)
-interface GigabitEthernet0/0.20
- description Gateway VLAN 20 (Hamburg)
+interface GigabitEthernet0/0/0.20
+ description Gateway VLAN20
  encapsulation dot1Q 20
  ipv6 address 2001:db8:1:20::1/64
+ no shutdown
+
+! RT-HL-01 (Lübeck)
+interface GigabitEthernet0/0/0.30
+ description Gateway VLAN30
+ encapsulation dot1Q 30
+ ipv6 address 2001:db8:2:30::1/64
+ no shutdown
+
+interface GigabitEthernet0/0/0.40
+ description Gateway VLAN40
+ encapsulation dot1Q 40
+ ipv6 address 2001:db8:2:40::1/64
+ no shutdown
+
+! RT-B-01 (Berlin)
+interface GigabitEthernet0/0/0.50
+ description Gateway VLAN50
+ encapsulation dot1Q 50
+ ipv6 address 2001:db8:3:50::1/64
+ no shutdown
+
+! RT-M-01 (Munich)
+interface GigabitEthernet0/0/0.60
+ description Gateway VLAN60
+ encapsulation dot1Q 60
+ ipv6 address 2001:db8:4:60::1/64
  no shutdown
 ```
 
 ---
 
-## 3. Static Routing
+## 3. Static Routing (Baseline)
 
-Every router needs static routes for all networks not directly connected to it. Use the ULA addresses of the neighboring interfaces as next-hop destinations.
+Before configuring dynamic routing, set up static routes to establish a baseline connectivity. Use the ULA address of the neighboring serial WAN interface as the Next-Hop.
 
 ### RT-HH-01 (Hamburg)
 ```ios
-ipv6 route 2001:db8:2:30::/64 fd00::1:2
-ipv6 route 2001:db8:2:40::/64 fd00::1:2
-ipv6 route 2001:db8:3:50::/64 fd00::2:2
-ipv6 route 2001:db8:4:60::/64 fd00::3:2
+! → Lübeck via Se0/1/0
+ipv6 route 2001:db8:2:30::/64 fd00:0:0:1::2
+ipv6 route 2001:db8:2:40::/64 fd00:0:0:1::2
+! → Berlin via Se0/1/1
+ipv6 route 2001:db8:3:50::/64 fd00:0:0:2::2
+! → Munich via Se0/2/0
+ipv6 route 2001:db8:4:60::/64 fd00:0:0:3::2
 ```
 
 ### RT-HL-01 (Lübeck)
 ```ios
-ipv6 route 2001:db8:1:10::/64 fd00::1:1
-ipv6 route 2001:db8:1:20::/64 fd00::1:1
-ipv6 route 2001:db8:3:50::/64 fd00::4:2
-ipv6 route 2001:db8:4:60::/64 fd00::5:2
+! → Hamburg via Se0/1/0
+ipv6 route 2001:db8:1:10::/64 fd00:0:0:1::1
+ipv6 route 2001:db8:1:20::/64 fd00:0:0:1::1
+! → Berlin via Se0/2/0
+ipv6 route 2001:db8:3:50::/64 fd00:0:0:4::2
+! → Munich via Se0/1/1
+ipv6 route 2001:db8:4:60::/64 fd00:0:0:5::2
 ```
 
 ### RT-B-01 (Berlin)
 ```ios
-ipv6 route 2001:db8:1:10::/64 fd00::2:1
-ipv6 route 2001:db8:1:20::/64 fd00::2:1
-ipv6 route 2001:db8:2:30::/64 fd00::4:1
-ipv6 route 2001:db8:2:40::/64 fd00::4:1
-ipv6 route 2001:db8:4:60::/64 fd00::6:2
+! → Hamburg via Se0/1/1
+ipv6 route 2001:db8:1:10::/64 fd00:0:0:2::1
+ipv6 route 2001:db8:1:20::/64 fd00:0:0:2::1
+! → Lübeck via Se0/2/0
+ipv6 route 2001:db8:2:30::/64 fd00:0:0:4::1
+ipv6 route 2001:db8:2:40::/64 fd00:0:0:4::1
+! → Munich via Se0/1/0
+ipv6 route 2001:db8:4:60::/64 fd00:0:0:6::2
 ```
 
 ### RT-M-01 (Munich)
 ```ios
-ipv6 route 2001:db8:1:10::/64 fd00::3:1
-ipv6 route 2001:db8:1:20::/64 fd00::3:1
-ipv6 route 2001:db8:2:30::/64 fd00::5:1
-ipv6 route 2001:db8:2:40::/64 fd00::5:1
-ipv6 route 2001:db8:3:50::/64 fd00::6:1
+! → Hamburg via Se0/2/0
+ipv6 route 2001:db8:1:10::/64 fd00:0:0:3::1
+ipv6 route 2001:db8:1:20::/64 fd00:0:0:3::1
+! → Lübeck via Se0/1/0
+ipv6 route 2001:db8:2:30::/64 fd00:0:0:5::1
+ipv6 route 2001:db8:2:40::/64 fd00:0:0:5::1
+! → Berlin via Se0/1/1
+ipv6 route 2001:db8:3:50::/64 fd00:0:0:6::1
 ```
 
 ---
 
 ## 4. OSPFv3 Configuration
 
-To migrate to dynamic routing: configure OSPFv3 on all routers, verify that neighbors are found, and then delete the old static routes.
+OSPFv3 replaces the static routes. It runs on Area `0` and uses Process ID `42`. You must manually define a 32-bit Router-ID (formatted like an IPv4 address).
 
-### Router ID Allocation (Required)
-* `RT-HH-01`: `1.1.1.1`
-* `RT-HL-01`: `2.2.2.2`
-* `RT-B-01`: `3.3.3.3`
-* `RT-M-01`: `4.4.4.4`
+### OSPFv3 Router & Interface Overview
+| Router | Router ID | WAN Interfaces in OSPF |
+| :--- | :--- | :--- |
+| **RT-HH-01** | `1.1.1.1` | `Se0/1/0`, `Se0/1/1`, `Se0/2/0` |
+| **RT-HL-01** | `2.2.2.2` | `Se0/1/0`, `Se0/2/0`, `Se0/1/1` |
+| **RT-B-01** | `3.3.3.3` | `Se0/1/1`, `Se0/2/0`, `Se0/1/0` |
+| **RT-M-01** | `4.4.4.4` | `Se0/2/0`, `Se0/1/0`, `Se0/1/1` |
 
-### Example for RT-HH-01 (Hamburg)
+### Step-by-Step Configuration on RT-HH-01
 ```ios
-! 1. Start OSPFv3 process 42 and set the Router ID
+! 1. Start OSPFv3 process and assign Router ID
 ipv6 router ospf 42
  router-id 1.1.1.1
- ! Stop OSPF messages from being sent to local client LANs
- passive-interface GigabitEthernet0/0.10
- passive-interface GigabitEthernet0/0.20
+ ! Best Practice: Prevent OSPF advertisements from being sent to local user LANs
+ passive-interface GigabitEthernet0/0/0.10
+ passive-interface GigabitEthernet0/0/0.20
  exit
 
-! 2. Enable OSPFv3 on WAN interfaces (Area 0)
+! 2. Enable OSPFv3 on WAN serial interfaces
 interface Serial0/1/0
  ipv6 ospf 42 area 0
-
 interface Serial0/1/1
  ipv6 ospf 42 area 0
-
 interface Serial0/2/0
  ipv6 ospf 42 area 0
 
-! 3. Enable OSPFv3 on LAN subinterfaces to advertise local networks
-interface GigabitEthernet0/0.10
+! 3. Enable OSPFv3 on LAN subinterfaces to advertise site prefixes
+interface GigabitEthernet0/0/0.10
  ipv6 ospf 42 area 0
-
-interface GigabitEthernet0/0.20
+interface GigabitEthernet0/0/0.20
  ipv6 ospf 42 area 0
 ```
+*(Configure the other three routers in the exact same manner using their respective Router IDs and subinterface numbers.)*
 
-### OSPFv3 on other Routers
-Configure OSPFv3 on all other routers similarly (start process, set Router ID, add `passive-interface` settings for LANs, and run `ipv6 ospf 42 area 0` under all active interfaces).
+### Step 5 – Remove Static Routes
+Once OSPF neighbor adjacencies are established (verify with `show ipv6 ospf neighbor`), **you must delete the static routes** to ensure only dynamic routing is active.
 
-### Remove Static Routes (Example for Hamburg)
-Once the OSPF neighbor relationships are established, delete the static routes:
 ```ios
-no ipv6 route 2001:db8:2:30::/64 fd00::1:2
-no ipv6 route 2001:db8:2:40::/64 fd00::1:2
-no ipv6 route 2001:db8:3:50::/64 fd00::2:2
-no ipv6 route 2001:db8:4:60::/64 fd00::3:2
+! Example for RT-HH-01
+no ipv6 route 2001:db8:2:30::/64 fd00:0:0:1::2
+no ipv6 route 2001:db8:2:40::/64 fd00:0:0:1::2
+no ipv6 route 2001:db8:3:50::/64 fd00:0:0:2::2
+no ipv6 route 2001:db8:4:60::/64 fd00:0:0:3::2
 ```
+
+> [!TIP]
+> After configuring OSPFv3, wait **30 to 60 seconds** for the routing table to converge before running pings or troubleshooting.
