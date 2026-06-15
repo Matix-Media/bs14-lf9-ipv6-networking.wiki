@@ -17,6 +17,7 @@ Documentation for the network connection and IPv6 migration of Streamline GmbH f
 * [10. Troubleshooting](Troubleshooting) - Common Packet Tracer issues and how to resolve them
 * [11. Design Decisions & Glossary](Design-Decisions-and-Glossary) - Rationale for choices and simple explanations of technical terms
 * [12. Developer's Guide](Developer-Guide) - Explanation of the network and migration using software development analogies
+* [13. Retrospective](Retrospective) - Short project retro with what went well, improvements, lessons learned, and action items
 
 ---
 
