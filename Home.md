@@ -5,19 +5,24 @@ Documentation for the network connection and IPv6 migration of Streamline GmbH f
 ---
 
 ## Navigation
-* [1. Fundamentals](Fundamentals) - IPv6 address types, autoconfiguration, and OSPFv3 theory
-* [2. Conventions](Conventions) - Naming rules, IPAM guidelines, and passwords
-* [3. Basic Configuration](Setup-Basic-Configuration) - Initial setup for routers and switches (Hostname, passwords, SSH, routing enable)
-* [4. WAN Links](Setup-WAN-Links) - Configuring the serial full-mesh WAN interfaces
-* [5. VLANs & Routing](Setup-VLANs-and-Routing) - VLAN subinterfaces, switchports, static routing, and OSPFv3 dynamic routing
-* [6. Clients & Servers](Setup-Clients-and-Servers) - Static IP configuration for client PCs and servers
-* [7. DHCPv6 & ACLs](Setup-DHCPv6-and-ACLs) - DHCPv6 pools (Stateless/Stateful) and Access Control Lists (SSH restriction, Web access, ICMP)
-* [8. IPAM & Documentation](Documentation-and-IPAM) - Complete IP address tables for all sites and WAN links
-* [9. Testing & Verification](Testing-and-Verification) - Verification matrix and CLI validation commands
-* [10. Troubleshooting](Troubleshooting) - Common Packet Tracer issues and how to resolve them
-* [11. Design Decisions & Glossary](Design-Decisions-and-Glossary) - Rationale for choices and simple explanations of technical terms
-* [12. Developer's Guide](Developer-Guide) - Explanation of the network and migration using software development analogies
-* [13. Retrospective](Retrospective) - Short project retro with what went well, improvements, lessons learned, and action items
+
+### Core Deliverables (Required for Final Grade)
+* [0. Cover Page](00-Cover-Page) - Title page, executive summary, and project metadata
+* [1. Conventions](01-Conventions) - Naming rules, IPAM guidelines, and passwords
+* [2. Network Documentation & IPAM](02-Documentation-and-IPAM) - Complete IP address tables, port assignment plan, and topology diagram
+* [3. Testing & Verification](03-Testing-and-Verification) - Verification matrix and CLI validation commands
+* [4. Group Reflection](04-Group-Reflection) - Group teamwork evaluation, competencies, challenges, and takeaways
+
+### Reference & Study Materials (Optional / Not Required for Grade)
+* [10. Fundamentals](10-Fundamentals) - IPv6 address types, autoconfiguration, and OSPFv3 theory
+* [11. Basic Configuration Setup](11-Setup-Basic-Configuration) - CLI configuration steps for hostname, banners, and SSH
+* [12. WAN Links Setup](12-Setup-WAN-Links) - CLI configuration for full-mesh serial links
+* [13. VLANs & Routing Setup](13-Setup-VLANs-and-Routing) - CLI setup for switchports, trunks, static routing, and OSPFv3
+* [14. Clients & Servers Setup](14-Setup-Clients-and-Servers) - IP settings configuration for endpoints and servers
+* [15. DHCPv6 & ACLs Setup](15-Setup-DHCPv6-and-ACLs) - CLI configuration for SLAAC, DHCPv6 pools, and Access Control Lists
+* [16. Troubleshooting Guide](16-Troubleshooting) - Common Packet Tracer issues and how to resolve them
+* [17. Design Decisions & Glossary](17-Design-Decisions-and-Glossary) - Rationale for choices and simple explanations of technical terms
+* [18. Developer's Guide](18-Developer-Guide) - Explanation of the network and migration using software development analogies
 
 ---
 

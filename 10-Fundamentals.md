@@ -16,12 +16,12 @@ Unlike IPv4, IPv6 addresses are 128 bits long and written in hexadecimal notatio
 ### Unique Local Address (ULA)
 * **Range:** `fc00::/7` (commonly `fd00::/8`)
 * **Use:** Similar to private IPv4 addresses (RFC 1918). They are only routed internally within the company and not on the public internet.
-* **Einsatz:** Used for WAN connections (serial point-to-point links between routers).
+* **Usage:** Used for WAN connections (serial point-to-point links between routers).
 
 ### Link-Local Address (LLA)
 * **Range:** `fe80::/10`
 * **Use:** Automatically generated on every IPv6 interface. They are only valid inside the local Layer 2 network segment (link).
-* **Einsatz:** Essential for Neighbor Discovery Protocol (NDP) and used as the Next-Hop address for routing protocols like OSPFv3.
+* **Usage:** Essential for Neighbor Discovery Protocol (NDP) and used as the Next-Hop address for routing protocols like OSPFv3.
 
 ---
 

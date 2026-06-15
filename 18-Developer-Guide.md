@@ -31,7 +31,7 @@ We split each site's network using **VLANs** (Virtual Local Area Networks) and r
 
 ---
 
-## 4. IP Zuweisung (Client-Side vs. Server-Side State)
+## 4. IP Assignment (Client-Side vs. Server-Side State)
 
 We use two methods to give IP addresses to clients:
 
