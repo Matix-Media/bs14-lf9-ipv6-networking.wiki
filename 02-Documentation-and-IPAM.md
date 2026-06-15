@@ -11,50 +11,60 @@ The network for Streamline GmbH is designed as a multi-site branch network. The 
 The diagram below shows the physical interfaces, subnets, and device associations for all sites.
 
 ```mermaid
-graph TD
-    subgraph HH [Hamburg Site - Headquarters]
-        RT-HH[Router: RT-HH-01]
-        SW-HH[Switch: SW-HH-01]
-        CLI-HH1[Client-HH-1 Vlan 10]
-        CLI-HH2[Client-HH-2 Vlan 20]
-        RT-HH --- SW-HH
+graph TB
+
+    %% ── WAN Core (full-mesh between routers) ──────────────────────────────
+    RT-HH["🖥 RT-HH-01 · Hamburg"]
+    RT-HL["🖥 RT-HL-01 · Lübeck"]
+    RT-B["🖥 RT-B-01 · Berlin"]
+    RT-M["🖥 RT-M-01 · Munich"]
+
+    RT-HH ===|"fd00:0:0:1::/64"| RT-HL
+    RT-HH ===|"fd00:0:0:2::/64"| RT-B
+    RT-HH ===|"fd00:0:0:3::/64"| RT-M
+    RT-HL ===|"fd00:0:0:4::/64"| RT-B
+    RT-HL ===|"fd00:0:0:5::/64"| RT-M
+    RT-B  ===|"fd00:0:0:6::/64"| RT-M
+
+    %% ── Hamburg LAN ────────────────────────────────────────────────────────
+    subgraph HH ["🏢 Hamburg HQ"]
+        direction TB
+        SW-HH(["SW-HH-01"])
+        CLI-HH1["💻 PC-HH-1\nVLAN 10 · 2001:db8:1:10::/64"]
+        CLI-HH2["💻 PC-HH-2\nVLAN 20 · 2001:db8:1:20::/64"]
         SW-HH --- CLI-HH1
         SW-HH --- CLI-HH2
     end
+    RT-HH --- SW-HH
 
-    subgraph HL [Lübeck Site - Branch Office]
-        RT-HL[Router: RT-HL-01]
-        SW-HL[Switch: SW-HL-01]
-        CLI-HL1[Client-HL-1 Vlan 30]
-        CLI-HL2[Client-HL-2 Vlan 40]
-        RT-HL --- SW-HL
+    %% ── Lübeck LAN ─────────────────────────────────────────────────────────
+    subgraph HL ["🏢 Lübeck Branch"]
+        direction TB
+        SW-HL(["SW-HL-01"])
+        CLI-HL1["💻 PC-HL-1\nVLAN 30 · 2001:db8:2:30::/64"]
+        CLI-HL2["💻 PC-HL-2\nVLAN 40 · 2001:db8:2:40::/64"]
         SW-HL --- CLI-HL1
         SW-HL --- CLI-HL2
     end
+    RT-HL --- SW-HL
 
-    subgraph B [Berlin Site - Server Center]
-        RT-B[Router: RT-B-01]
-        SW-B[Switch: SW-B-01]
-        SRV-B[DNS & Web Server Vlan 50]
-        RT-B --- SW-B
-        SW-B --- SRV-B
+    %% ── Berlin LAN ─────────────────────────────────────────────────────────
+    subgraph B ["🏢 Berlin Server Center"]
+        direction TB
+        SW-B(["SW-B-01"])
+        SRV-DNS[("DNS + Web Server\nVLAN 50 · 2001:db8:3:50::/64")]
+        SW-B --- SRV-DNS
     end
+    RT-B --- SW-B
 
-    subgraph M [Munich Site - Branch Office]
-        RT-M[Router: RT-M-01]
-        SW-M[Switch: SW-M-01]
-        SRV-M[Web Server Vlan 60]
-        RT-M --- SW-M
-        SW-M --- SRV-M
+    %% ── Munich LAN ─────────────────────────────────────────────────────────
+    subgraph M ["🏢 Munich Branch"]
+        direction TB
+        SW-M(["SW-M-01"])
+        SRV-WEB[("Web Server\nVLAN 60 · 2001:db8:4:60::/64")]
+        SW-M --- SRV-WEB
     end
-
-    %% WAN Connections
-    RT-HH === RT-HL
-    RT-HH === RT-B
-    RT-HH === RT-M
-    RT-HL === RT-B
-    RT-HL === RT-M
-    RT-B === RT-M
+    RT-M --- SW-M
 ```
 
 ### Topology Description and Component Layout
